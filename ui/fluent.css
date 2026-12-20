@@ -1,0 +1,1403 @@
+/*
+ * fluent.css: a small, reusable stylesheet in the spirit of Windows 11 Fluent.
+ *
+ * Everything is driven by the design tokens in :root, so another app can
+ * restyle it by overriding tokens only. Light is the default; dark applies
+ * when the system is dark (unless the page sets data-theme="light"), or when
+ * the page sets data-theme="dark". Motion respects prefers-reduced-motion.
+ *
+ * Components: .btn (+ .btn-accent, .btn-icon), .glyph, .textbox, .stepper,
+ * .switch, .card, .title, .list/.list-item, .table, .dialog, .progress,
+ * .banner, .setting, .muted.
+ *
+ * Mica: with data-mica on <html> (and the Mica effect on the window), the
+ * page background turns transparent and surfaces become translucent.
+ */
+
+/* ------------------------------------------------------------- tokens */
+
+/* Each colour is light-dark(<light>, <dark>). Which one applies follows
+   `color-scheme`: the system setting by default, or the page's choice via
+   data-theme="light" / data-theme="dark" on <html>. */
+:root {
+  color-scheme: light dark;
+
+  /* colours */
+  --color-bg: light-dark(#f3f3f3, #202020);
+  --color-surface: light-dark(#fbfbfb, #2b2b2b);
+  --color-surface-alt: light-dark(#f6f6f6, #262626);
+  --color-dialog: light-dark(#f9f9f9, #2b2b2b); /* always opaque, even with Mica */
+  --color-control: light-dark(#ffffff, #2d2d2d);
+  --color-control-hover: light-dark(#f9f9f9, #323232);
+  --color-control-active: light-dark(#f5f5f5, #272727);
+  --color-subtle-hover: light-dark(rgba(0, 0, 0, 0.037), rgba(255, 255, 255, 0.06));
+  --color-selected: light-dark(rgba(0, 0, 0, 0.055), rgba(255, 255, 255, 0.08));
+  --color-text: light-dark(#1b1b1b, #ffffff);
+  --color-text-muted: light-dark(#5f5f5f, #c5c5c5);
+  --color-text-disabled: light-dark(#a0a0a0, #727272);
+  --color-border: light-dark(#e5e5e5, #1d1d1d);
+  --color-control-border: light-dark(#d6d6d6, #3a3a3a);
+  --color-control-border-bottom: light-dark(#b3b3b3, #4a4a4a);
+  --color-accent: light-dark(#005fb8, #4cc2ff);
+  --color-accent-hover: light-dark(#1a6fc1, #48b1e8);
+  --color-accent-active: light-dark(#3380c8, #44a0d1);
+  --color-on-accent: light-dark(#ffffff, #000000);
+  --color-success: light-dark(#0f7b0f, #6ccb5f);
+  --color-warning: light-dark(#9d5d00, #fce100);
+  --color-warning-bg: light-dark(#fff4ce, #433519);
+  --color-danger: light-dark(#c42b1c, #ff99a4);
+  --color-backdrop: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5));
+  --color-focus: light-dark(#1b1b1b, #ffffff);
+  --color-shadow: light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.45));
+
+  /* spacing (4 px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --control-height: 32px;
+
+  /* type */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --text-sm: 12px;
+  --text-md: 14px;
+  --text-lg: 20px;
+
+  /* depth */
+  --shadow-card: 0 1px 3px var(--color-shadow);
+  --shadow-dialog: 0 8px 32px var(--color-shadow), 0 2px 8px var(--color-shadow);
+
+  /* motion */
+  --dur-fast: 0.1s;
+  --dur-normal: 0.18s;
+  --ease: cubic-bezier(0, 0, 0, 1); /* Fluent "decelerate" */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Mica: let the window material show through. Text colours stay the same. */
+:root[data-mica] {
+  --color-bg: transparent;
+  --color-surface: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.045));
+  --color-surface-alt: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.03));
+  --color-control: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.06));
+  --color-control-hover: light-dark(rgba(249, 249, 249, 0.6), rgba(255, 255, 255, 0.085));
+  --color-control-active: light-dark(rgba(249, 249, 249, 0.35), rgba(255, 255, 255, 0.035));
+  --color-border: light-dark(rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0.25));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0s;
+    --dur-normal: 0s;
+  }
+}
+
+/* --------------------------------------------------------------- base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--text-md) / 1.43 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none; /* app, not a document; inputs and logs opt back in */
+  cursor: default;
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font: 600 var(--text-md) / 20px var(--font-ui);
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-bottom-color: var(--color-control-border-bottom);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--color-control-hover);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--color-control-active);
+  color: var(--color-text-muted);
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  color: var(--color-text-disabled);
+}
+
+.btn-accent {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.btn-accent:active:not(:disabled) {
+  background: var(--color-accent-active);
+  color: var(--color-on-accent);
+}
+
+/* a square button holding one icon: <button class="btn btn-icon"><span class="glyph">&#xE713;</span></button> */
+.btn-icon {
+  min-width: var(--control-height);
+  padding: 0;
+}
+
+/* Windows' icon font (Segoe Fluent Icons on Windows 11, MDL2 on 10) */
+.glyph {
+  font: 16px / 1 "Segoe Fluent Icons", "Segoe MDL2 Assets";
+}
+
+.btn-accent:disabled {
+  background: var(--color-control-border);
+  color: var(--color-text-disabled);
+}
+
+/* ---------------------------------------------------------- text boxes */
+
+.textbox {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-bottom-color: var(--color-control-border-bottom);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  user-select: text;
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.textbox:hover:not(:disabled) {
+  background: var(--color-control-hover);
+}
+
+.textbox:focus {
+  outline: none;
+  background: var(--color-surface);
+  border-bottom: 2px solid var(--color-accent);
+  padding-bottom: 0; /* keep the text from jumping with the thicker border */
+}
+
+.textbox:disabled {
+  color: var(--color-text-disabled);
+}
+
+/* a number box with up/down buttons: <div class="stepper"><input class="textbox"><button>...</button>... */
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.stepper .textbox {
+  width: 6em;
+}
+
+.stepper .btn {
+  min-width: var(--control-height);
+  padding: 0;
+}
+
+/* -------------------------------------------------------------- switch */
+
+/* <label class="switch"><input type="checkbox"><span class="switch-track"></span>Label</label> */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 20px;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 10px;
+  transition: background-color var(--dur-normal) var(--ease), border-color var(--dur-normal) var(--ease);
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: transform var(--dur-normal) var(--ease), background-color var(--dur-normal) var(--ease);
+}
+
+.switch:hover .switch-track::after {
+  transform: scale(1.15);
+}
+
+.switch input:checked + .switch-track {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.switch input:checked + .switch-track::after {
+  background: var(--color-on-accent);
+  transform: translateX(20px);
+}
+
+.switch:hover input:checked + .switch-track::after {
+  transform: translateX(20px) scale(1.15);
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.switch input:disabled + .switch-track {
+  border-color: var(--color-text-disabled);
+}
+
+.switch input:disabled + .switch-track::after {
+  background: var(--color-text-disabled);
+}
+
+fieldset:disabled .switch,
+.switch:has(input:disabled) {
+  color: var(--color-text-disabled);
+}
+
+/* ---------------------------------------------------------------- card */
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------------------------------------------------------------- list */
+
+/* <ul class="list"><li class="list-item" aria-selected="true">...</li></ul> */
+.list {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.list-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.list-item:hover {
+  background: var(--color-subtle-hover);
+}
+
+.list-item[aria-selected="true"] {
+  background: var(--color-selected);
+}
+
+/* the accent "pill" of a selected item */
+.list-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transform: scaleY(0);
+  transition: transform var(--dur-normal) var(--ease);
+}
+
+.list-item[aria-selected="true"]::before {
+  transform: scaleY(1);
+}
+
+/* --------------------------------------------------------------- table */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-dialog);
+  color: var(--color-text-muted);
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid var(--color-control-border);
+}
+
+.table td {
+  padding: var(--space-2) var(--space-3);
+  white-space: nowrap;
+}
+
+.table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.table tbody tr:hover {
+  background: var(--color-subtle-hover);
+}
+
+.table tbody tr[aria-selected="true"] {
+  background: var(--color-selected);
+}
+
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------- dialog */
+
+/* <dialog class="dialog"> ... <footer class="dialog-buttons">...</footer></dialog> */
+.dialog {
+  flex-direction: column; /* here, so it also holds while fading out */
+  width: min(480px, calc(100vw - 2 * var(--space-6)));
+  max-height: calc(100vh - 2 * var(--space-6));
+  padding: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-dialog);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity var(--dur-normal) var(--ease), transform var(--dur-normal) var(--ease),
+    overlay var(--dur-normal) allow-discrete, display var(--dur-normal) allow-discrete;
+}
+
+.dialog[open] {
+  display: flex;
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.dialog::backdrop {
+  background: transparent;
+  transition: background-color var(--dur-normal) var(--ease), overlay var(--dur-normal) allow-discrete,
+    display var(--dur-normal) allow-discrete;
+}
+
+.dialog[open]::backdrop {
+  background: var(--color-backdrop);
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    background: transparent;
+  }
+}
+
+.dialog-body {
+  padding: var(--space-5);
+  overflow: auto;
+}
+
+.dialog-title {
+  margin: 0 0 var(--space-3);
+  font: 600 var(--text-lg) / 28px var(--font-display);
+}
+
+.dialog-message {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--color-surface-alt);
+}
+
+.dialog-buttons .btn {
+  min-width: 96px;
+}
+
+/* ------------------------------------------------------------ progress */
+
+/* <div class="progress"><div class="progress-bar" style="width: 40%"></div></div> */
+.progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-control-border);
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transition: width var(--dur-normal) linear;
+}
+
+/* -------------------------------------------------------------- banner */
+
+.banner {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  user-select: text;
+}
+
+/* ------------------------------------------------------------ setting */
+
+/* A row in a settings list: text (with an optional .setting-desc) on the
+   left, its control on the right, optional .setting-extra below. */
+.settings-list {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.setting-text {
+  display: grid;
+  gap: 2px;
+}
+
+.setting-desc {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.setting-extra {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.setting-extra label:has(+ .stepper :disabled) {
+  color: var(--color-text-disabled);
+}
+
+/* ------------------------------------------------------------- forms */
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset:disabled label {
+  color: var(--color-text-disabled);
+}
+
+/* ---------------------------------------------------------- scrollbars */
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 6px;
+  background: var(--color-text-disabled) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+/* ------------------------------------------------------------ checkbox */
+
+/* <label class="check"><input type="checkbox"><span class="check-box"></span>Label</label> */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.check-box {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+/* the tick: two borders of a rotated box */
+.check-box::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--color-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform var(--dur-normal) var(--ease);
+}
+
+.check:hover .check-box {
+  background: var(--color-control-hover);
+}
+
+.check input:checked + .check-box {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.check input:checked + .check-box::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.check input:focus-visible + .check-box {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------- select */
+
+/* <select class="select">: a native drop-down styled like a text box */
+.select {
+  min-height: var(--control-height);
+  padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-bottom-color: var(--color-control-border-bottom);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%) no-repeat calc(100% - 15px) 55% / 5px 5px,
+    linear-gradient(-45deg, transparent 50%, var(--color-text-muted) 50%) no-repeat calc(100% - 10px) 55% / 5px 5px;
+  background-color: var(--color-control);
+  appearance: none;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.select:hover {
+  background-color: var(--color-control-hover);
+}
+
+.select option {
+  background: var(--color-dialog);
+  color: var(--color-text);
+}
+
+/* ----------------------------------------------------------- segmented */
+
+/* <div class="segmented"><button aria-pressed="true">All</button><button>...</button></div> */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.segmented button {
+  min-height: calc(var(--control-height) - 6px);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.segmented button:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--color-control);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+/* --------------------------------------------------------------- badge */
+
+/* <span class="badge badge-success">READY</span> */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-selected);
+  color: var(--color-text-muted);
+  font: 600 11px / 18px var(--font-ui);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.badge-success {
+  color: var(--color-success);
+}
+
+.badge-warning {
+  color: var(--color-warning);
+}
+
+.badge-danger {
+  color: var(--color-danger);
+}
+
+/* -------------------------------------------------------------- colours */
+
+.text-success {
+  color: var(--color-success);
+}
+
+.text-warning {
+  color: var(--color-warning);
+}
+
+.text-danger {
+  color: var(--color-danger);
+}
+
+.text-disabled {
+  color: var(--color-text-disabled);
+}
+
+/* ------------------------------------------------------------- spinner */
+
+/* <span class="spinner"></span>: a small "working on it" ring */
+.spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-control-border-bottom);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* ---------------------------------------------------------------- menu */
+
+/* A floating list of choices, positioned by script:
+   <div class="menu" role="menu"><button class="menu-item" role="menuitemradio">…</button>
+   <div class="menu-separator"></div><div class="menu-header">…</div></div> */
+.menu {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-height: min(420px, calc(100vh - 2 * var(--space-4)));
+  padding: var(--space-1);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-dialog);
+  box-shadow: var(--shadow-dialog);
+  overflow-y: auto;
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-normal) var(--ease),
+    display var(--dur-normal) allow-discrete;
+}
+
+@starting-style {
+  .menu {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  padding: 0 var(--space-3) 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  flex: none;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--color-subtle-hover);
+  outline: none;
+}
+
+.menu-item[aria-checked="true"]::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.menu-separator {
+  flex: none;
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--color-border);
+}
+
+.menu-header {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.menu .textbox {
+  flex: none;
+  margin: var(--space-1) 0;
+}
+
+/* ------------------------------------------------------------ splitter */
+
+/* A drag handle between two panes: .splitter-v sits between columns,
+   .splitter-h between rows. Script does the dragging. */
+.splitter-v,
+.splitter-h {
+  position: relative;
+  flex: none;
+  touch-action: none;
+}
+
+.splitter-v {
+  width: var(--space-3);
+  cursor: col-resize;
+}
+
+.splitter-h {
+  height: var(--space-3);
+  cursor: row-resize;
+}
+
+.splitter-v::after,
+.splitter-h::after {
+  content: "";
+  position: absolute;
+  border-radius: 2px;
+  background: transparent;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.splitter-v::after {
+  inset: 25% 5px;
+}
+
+.splitter-h::after {
+  inset: 5px 25%;
+}
+
+.splitter-v:hover::after,
+.splitter-h:hover::after,
+.splitter-v.dragging::after,
+.splitter-h.dragging::after {
+  background: var(--color-control-border-bottom);
+}
+
+/* ---------------------------------------------------------------- path */
+
+/* A long path that shortens in the middle to fit:
+   <span class="path"><span class="path-head">C:\Users\me\</span><span class="path-tail">Movies\Heat</span></span> */
+.path {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.path-head {
+  min-width: 2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.path-tail {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------------------------------------------------------- code */
+
+.code {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  font: 12px / 1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* =====================================================================
+ * Sciob layout. Everything above is generic; other apps can drop from
+ * here down and add their own layout.
+ * ===================================================================== */
+
+:root {
+  /* the icon's fuchsia; on dark, a lighter shade of the same hue, for contrast */
+  --color-accent: light-dark(#b8329e, #e87dd3);
+  --color-accent-hover: light-dark(#bc3ca3, #d575c2);
+  --color-accent-active: light-dark(#be44a7, #c26db1);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-4) var(--space-5);
+}
+
+.glyph.small {
+  font-size: 10px;
+}
+
+/* "something in Setup needs attention" */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.notice > span:not(.spinner) {
+  flex: 1;
+}
+
+.label {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* --- links, folder, options */
+
+.form {
+  display: grid;
+  /* may get narrower than its content: a long folder path shortens */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.links-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+/* Setup at the top and Download at the bottom, kept well apart by the
+   height of the links box */
+.links-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+}
+
+.links-side .btn {
+  min-width: 120px;
+}
+
+#download {
+  min-height: 40px;
+}
+
+.links {
+  padding: var(--space-2) var(--space-3);
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+}
+
+.rejects {
+  max-height: 96px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  user-select: text;
+}
+
+.rejects li {
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+}
+
+.target-row,
+.option-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.option-line {
+  flex-wrap: wrap;
+}
+
+.target-row {
+  gap: var(--space-2);
+}
+
+.target {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+}
+
+.target-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.target.missing .target-path {
+  color: var(--color-warning);
+}
+
+#favorite[aria-pressed="true"] {
+  color: var(--color-accent);
+}
+
+.options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  column-gap: var(--space-3);
+}
+
+.check:has(input:disabled),
+.select:disabled {
+  color: var(--color-text-disabled);
+}
+
+.textbox.short {
+  width: 180px;
+}
+
+.option-line > .textbox:not(.short) {
+  flex: 1;
+  width: auto;
+}
+
+.hint {
+  font-size: var(--text-sm);
+}
+
+summary {
+  width: fit-content;
+  color: var(--color-text-muted);
+}
+
+summary:hover {
+  color: var(--color-text);
+}
+
+details[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+/* --- folder menu */
+
+.folder-row {
+  display: flex;
+  align-items: center;
+}
+
+.folder-row .menu-item {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+}
+
+.folder-row .menu-item:disabled {
+  color: var(--color-text-disabled);
+}
+
+.folder-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-quiet {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.btn-quiet:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
+}
+
+/* --- downloads */
+
+.downloads {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.downloads-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+}
+
+.downloads-head .title {
+  margin: 0;
+}
+
+#paused {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.jobs {
+  flex: 0 1 auto;
+  display: grid;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.empty {
+  margin: var(--space-5) 0;
+  text-align: center;
+}
+
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.job-main {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.job-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Looks like a title until it's pointed at; the negative margin lines its
+   text up with the line below. */
+.job-name {
+  width: calc(100% + var(--space-2));
+  min-height: 28px;
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  text-overflow: ellipsis;
+}
+
+.job:not([data-status="queued"], [data-status="running"]) .job-name:not(:hover, :focus) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.job-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.job-status {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.job[data-status="done"] .job-status {
+  color: var(--color-success);
+}
+
+.job[data-status="failed"] .job-status {
+  color: var(--color-danger);
+}
+
+.job-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* no percentage to show: a bar that moves */
+.progress.busy .progress-bar {
+  width: 30% !important;
+  animation: slide 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(233%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress.busy .progress-bar,
+  .spinner {
+    animation: none;
+  }
+}
+
+/* --- dialogs */
+
+.dialog.wide {
+  width: min(640px, calc(100vw - 2 * var(--space-6)));
+}
+
+.dialog p,
+.dialog ol {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.dialog .failure-video {
+  margin-bottom: var(--space-3);
+}
+
+.dialog ol {
+  padding-left: var(--space-5);
+}
+
+.selectable {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.log {
+  max-height: 260px;
+  margin-bottom: var(--space-2);
+  overflow: auto;
+}
+
+.setup-item {
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.setup-item .setting-text {
+  min-width: 0;
+}
+
+.setting-desc {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.setup-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.mark {
+  margin-top: 2px;
+}
+
+.mark-ok {
+  color: var(--color-success);
+}
+
+.mark-warning {
+  color: var(--color-warning);
+}
+
+.mark-error {
+  color: var(--color-danger);
+}
+
+.mark-none,
+.mark-help {
+  color: var(--color-text-muted);
+}
+
+/* message dialog icon */
+.dialog-title .icon {
+  margin-right: var(--space-2);
+}
+
+.dialog-title .icon.warning {
+  color: var(--color-warning);
+}
+
+.dialog-title .icon.error {
+  color: var(--color-danger);
+}
+
+.dialog-title .icon.info,
+.dialog-title .icon.question {
+  color: var(--color-accent);
+}

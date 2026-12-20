@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sciob</title>
+    <link rel="stylesheet" href="fluent.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <div class="banner notice" id="engine-banner" role="status" hidden>
+        <span id="engine-text"></span>
+        <button class="btn btn-accent" id="engine-action"></button>
+      </div>
+
+      <section class="card form">
+        <div class="links-row">
+          <textarea class="textbox links" id="links" rows="3" spellcheck="false" aria-label="Video links" placeholder="Paste links, one per line&#10;YouTube, Facebook, X (Twitter), Rumble, BitChute, Odysee"></textarea>
+          <div class="links-side">
+            <button class="btn" id="setup-btn"><span class="glyph" aria-hidden="true">&#xE713;</span>Setup<span class="dot" id="setup-dot" hidden></span></button>
+            <button class="btn btn-accent" id="download" title="Ctrl+Enter">Download</button>
+          </div>
+        </div>
+        <ul class="rejects" id="rejects" role="alert" hidden></ul>
+
+        <div class="target-row">
+          <span class="label" id="target-label">Save to</span>
+          <button class="btn target" id="target" aria-haspopup="menu" aria-expanded="false" aria-labelledby="target-label target-path">
+            <span class="target-path" id="target-path"></span>
+            <span class="glyph small" aria-hidden="true">&#xE70D;</span>
+          </button>
+          <button class="btn btn-icon" id="favorite" aria-pressed="false"><span class="glyph" aria-hidden="true">&#xE734;</span></button>
+          <button class="btn" id="browse">Browse…</button>
+          <button class="btn" id="open">Open</button>
+        </div>
+
+        <div class="options">
+          <div class="option-line">
+            <label class="label" for="format">Format</label>
+            <select class="select" id="format" data-opt="format">
+              <option value="mp4">MP4 video (plays almost everywhere)</option>
+              <option value="mkv">MKV video (best quality)</option>
+              <option value="mp3">MP3 audio only</option>
+              <option value="m4a">M4A audio only</option>
+            </select>
+            <label class="label" for="quality">Up to</label>
+            <select class="select" id="quality" data-opt="maxHeight">
+              <option value="0">Highest available</option>
+              <option value="2160">2160p (4K)</option>
+              <option value="1440">1440p</option>
+              <option value="1080">1080p</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+            </select>
+            <span class="muted hint" id="quality-hint" hidden>Above 1080p, older TVs and players may not play the file.</span>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" data-opt="subtitles" /><span class="check-box"></span>Subtitles</label>
+            <label class="check"><input type="checkbox" data-opt="embedThumbnail" /><span class="check-box"></span>Thumbnail as cover</label>
+            <label class="check" title="Title, channel, date and description, stored in the file"><input type="checkbox" data-opt="embedMetadata" /><span class="check-box"></span>Video details</label>
+            <label class="check"><input type="checkbox" data-opt="embedChapters" /><span class="check-box"></span>Chapters</label>
+            <label class="check" title="If the link is to a playlist or channel, download everything in it"><input type="checkbox" data-opt="playlist" /><span class="check-box"></span>Whole playlist</label>
+            <label class="check" title="YouTube only. Uses the segments viewers have marked on SponsorBlock"><input type="checkbox" data-opt="removeSponsors" /><span class="check-box"></span>Cut out sponsor segments</label>
+            <label class="check" title="Sign in with the cookies files chosen in Setup"><input type="checkbox" data-opt="useCookies" /><span class="check-box"></span>Use cookies</label>
+            <label class="check" title="Download again even if the video is already in the folder"><input type="checkbox" data-opt="overwrite" /><span class="check-box"></span>Replace existing files</label>
+            <label class="check" title="Show the file name first, and download only when you say so. Not for whole playlists"><input type="checkbox" data-opt="checkNames" /><span class="check-box"></span>Wait for me to check names</label>
+          </div>
+          <div class="option-line" id="subs-line" hidden>
+            <label class="label" for="sub-langs">Subtitle languages</label>
+            <input class="textbox short" id="sub-langs" data-opt="subLangs" spellcheck="false" title="Language codes separated by commas" placeholder="en, ga" />
+            <label class="check"><input type="checkbox" data-opt="autoSubs" /><span class="check-box"></span>Include automatic ones</label>
+          </div>
+          <details class="advanced" id="advanced">
+            <summary>Advanced</summary>
+            <div class="option-line">
+              <label class="label" for="extra">Extra yt-dlp options</label>
+              <input class="textbox" id="extra" data-opt="extra" spellcheck="false" placeholder="--limit-rate 2M" />
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="downloads" aria-label="Downloads">
+        <div class="downloads-head">
+          <h2 class="title">Downloads</h2>
+          <span class="muted" id="overall" role="status"></span>
+          <span class="spacer"></span>
+          <button class="btn" id="clear" hidden>Clear finished</button>
+        </div>
+        <div id="paused"></div>
+        <div class="banner notice" id="held" hidden>
+          <span id="held-text"></span>
+          <button class="btn btn-accent" id="start-all">Download all</button>
+        </div>
+        <ul class="jobs" id="jobs"></ul>
+        <p class="empty muted" id="empty">Nothing here yet. Paste a link above.</p>
+      </section>
+    </div>
+
+    <div class="menu folders" id="folders" role="menu" hidden></div>
+
+    <!-- Setup -->
+    <dialog class="dialog wide" id="setup" aria-labelledby="setup-title">
+      <div class="dialog-body">
+        <h2 class="dialog-title" id="setup-title">Setup</h2>
+        <div class="settings-list" id="setup-rows"></div>
+      </div>
+      <footer class="dialog-buttons"><button class="btn btn-accent" id="setup-close">Close</button></footer>
+    </dialog>
+
+    <!-- How to export a cookies file; opens on top of Setup -->
+    <dialog class="dialog wide" id="howto" aria-labelledby="howto-title">
+      <div class="dialog-body">
+        <h2 class="dialog-title" id="howto-title">Exporting a cookies file</h2>
+        <p>You only need this for videos that require signing in. The file works like a password: keep it private.</p>
+        <p><b>YouTube</b></p>
+        <ol>
+          <li>Open a <b>private window</b> and sign in to YouTube. A spare account is safest.</li>
+          <li>In the same tab, go to <span class="selectable">https://www.youtube.com/robots.txt</span></li>
+          <li>Export the cookies for youtube.com with a cookies.txt browser extension, for example “Get cookies.txt LOCALLY”.</li>
+          <li><b>Close the private window straight away.</b> If you keep browsing in it, YouTube cancels the exported login.</li>
+        </ol>
+        <p><b>Facebook</b></p>
+        <ol>
+          <li>Open a private window and sign in to Facebook.</li>
+          <li>Export the cookies for facebook.com with the same extension.</li>
+          <li>Close the window, but <b>don't log out</b>: that cancels the exported login too.</li>
+        </ol>
+        <p><b>X (Twitter)</b></p>
+        <ol>
+          <li>Open a private window and sign in to X.</li>
+          <li>Export the cookies for x.com with the same extension.</li>
+          <li>Close the window, but <b>don't log out</b>.</li>
+        </ol>
+        <p>Then choose the file in Setup and tick “Use cookies”. Sciob gives yt-dlp a temporary copy and never changes your file.</p>
+      </div>
+      <footer class="dialog-buttons"><button class="btn btn-accent" id="howto-close">Close</button></footer>
+    </dialog>
+
+    <!-- Why a download failed -->
+    <dialog class="dialog wide" id="failure" aria-labelledby="failure-title">
+      <div class="dialog-body">
+        <h2 class="dialog-title" id="failure-title"></h2>
+        <p class="failure-video muted" id="failure-video"></p>
+        <p id="failure-what"></p>
+        <p id="failure-advice"></p>
+        <details id="failure-details">
+          <summary>Details</summary>
+          <pre class="code log" id="failure-log"></pre>
+          <button class="btn" id="failure-copy">Copy details</button>
+        </details>
+      </div>
+      <footer class="dialog-buttons" id="failure-buttons"></footer>
+    </dialog>
+
+    <!-- Messages and questions (dialogs.js) -->
+    <dialog class="dialog" id="message-dialog" aria-labelledby="message-title">
+      <div class="dialog-body">
+        <h2 class="dialog-title" id="message-title"></h2>
+        <p class="dialog-message" id="message-text"></p>
+      </div>
+      <footer class="dialog-buttons" id="message-buttons"></footer>
+    </dialog>
+  </body>
+</html>

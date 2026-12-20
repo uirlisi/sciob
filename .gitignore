@@ -1,0 +1,9 @@
+# Cookies files are live logins: never commit them, whatever they're called
+*cookies*.txt
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/
+
+__pycache__/
+.yt-cache.json

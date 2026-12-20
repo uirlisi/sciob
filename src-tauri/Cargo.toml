@@ -1,0 +1,53 @@
+[package]
+name = "sciob"
+version = "1.5.1"
+description = "Download videos from YouTube, Facebook, X, Rumble, BitChute and Odysee"
+license = "GPL-3.0-or-later"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+# The app logic lives in a library so `cargo test` can use it without
+# starting a window.
+[lib]
+name = "sciob_lib"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+# The app framework (window, webview, IPC).
+tauri = { version = "2.12", features = [] }
+# Settings, yt-dlp's progress lines and IPC payloads. Both are already in
+# Tauri's dependency tree.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Recognising yt-dlp's error messages. Already in Tauri's dependency tree.
+regex = "1"
+# Native file and folder pickers. Smaller than tauri-plugin-dialog and needs
+# no frontend permissions, since Rust calls it.
+rfd = { version = "0.17", default-features = false }
+# Checking the downloaded yt-dlp.exe against the release's SHA-256 list.
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+# Job objects: stopping yt-dlp together with the processes it starts. Only
+# declarations of Windows functions; already in Tauri's dependency tree.
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+# Temporary directories, so tests never touch real settings or downloads.
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1 # slower build, smaller and faster binary
+lto = true        # link-time optimisation across crates
+opt-level = "s"   # optimise for size
+panic = "abort"   # no unwinding tables
+strip = true      # no debug symbols in the exe

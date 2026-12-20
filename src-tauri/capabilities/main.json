@@ -1,0 +1,38 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the main window's page may do: listen to backend events and call Sciob's own commands. No file, shell, dialog or window APIs.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-init",
+    "allow-show-window",
+    "allow-set-theme",
+    "allow-set-options",
+    "allow-pick-target",
+    "allow-set-target",
+    "allow-toggle-favorite",
+    "allow-forget-folder",
+    "allow-open-target",
+    "allow-check-setup",
+    "allow-install-engine",
+    "allow-update-engine",
+    "allow-install-tool",
+    "allow-pick-cookies",
+    "allow-clear-cookies",
+    "allow-add-links",
+    "allow-set-name",
+    "allow-start-jobs",
+    "allow-cancel-job",
+    "allow-retry-job",
+    "allow-remove-job",
+    "allow-clear-finished",
+    "allow-resume-site",
+    "allow-reveal-job",
+    "allow-job-log",
+    "allow-quit"
+  ]
+}
